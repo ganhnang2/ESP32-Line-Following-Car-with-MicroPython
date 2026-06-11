@@ -1,28 +1,28 @@
 '''
-    Thư viện này được sử dụng để triển khai thuật toán PID. 
-    Các biến private được sử dụng bao gồm:
-    +) Kp, Ki, Kd: Các tham số Kp, Ki, Kd
-    +) error, lastError: Lưu trữ sai số hiện tại và sai số các lần trước đó
+    This library is used to implement the PID algorithm. 
+    The private variables used include:
+    +) Kp, Ki, Kd: The parameters Kp, Ki, Kd
+    +) error, lastError: Store current error and previous errors
     
-    Chúng gồm 4 method:
-    +) Calculate_Output(): Tính toán tín hiệu đầu ra
-    +) Set_Parameters(): Điều chỉnh các thông số Kp, Ki, Kd
-    +) Set_Wind_Up_Value(): Điều chỉnh các giá trị chống bão hòa tích phân
-    +) Get_Parameters(): Nhận các thông số Kp, Ki, Kd
+    They consist of 4 methods:
+    +) Calculate_Output(): Calculate the output signal
+    +) Set_Parameters(): Adjust Kp, Ki, Kd parameters
+    +) Set_Wind_Up_Value(): Adjust anti-windup values
+    +) Get_Parameters(): Get Kp, Ki, Kd parameters
 '''
 
 class PIDController:
     def __init__(self, Kp=0.0, Ki=0.0, Kd=0.0, maxWindUp=1000, minWindUp=-1000, samplingTime=0.005):
-        # Ba tham số Kp, Ki, Kd
+        # Three parameters Kp, Ki, Kd
         self.__Kp = Kp
         self.__Ki = Ki
         self.__Kd = Kd
         
-        # Hai hằng số để chống tích lũy sai số của khâu I (anti windup) 
+        # Two constants to prevent I term error accumulation (anti windup)
         self.__maxWindUp = maxWindUp
         self.__minWindUp = minWindUp
         
-        # Sai số
+        # Error
         self.__error = 0.0
         self.__lastError = 0.0
         

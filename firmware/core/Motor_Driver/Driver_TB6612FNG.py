@@ -1,24 +1,24 @@
 ''' 
-    Lập trình driver IC TB6612FNG cho DC Motor
-    Trong phần triển khai, tôi đã lập trình cho 4 chế độ: Short Brake, CCW, CW và Stop
+    Programming driver IC TB6612FNG for DC Motor
+    In the implementation, I have programmed for 4 modes: Short Brake, CCW, CW and Stop
 '''
 
 from machine import Pin, PWM
 import time
 
 class TB6612Driver:
-    # Constructor: Nhận 6 đối số trong đó: 3 đối số/motor
-    ## 3 đối số: INx1, INx2, PWMx
+    # Constructor: Receives 6 arguments where: 3 arguments/motor
+    ## 3 arguments: INx1, INx2, PWMx
     ## x: A/B
     def __init__(self, INA1, INA2, PWMA, INB1, INB2, PWMB, STBY=None):
-        ## Tốc độ tối đa được cho phép cả 2 motor
+        ## Maximum speed allowed for both motors
         self.__maxSpeed = 65535
         
-        ## Lưu trữ tốc độ motorA/B
+        ## Store motorA/B speed
         self.__speedA = 0
         self.__speedB = 0
         
-        ## Trường dữ liệu private cho cả 2 motor
+        ## Private data fields for both motors
         self.__INA1pin = None
         self.__INA2pin = None
         self.__PWMApin = None
@@ -27,12 +27,12 @@ class TB6612Driver:
         self.__PWMBpin = None
         self.__STBYpin = None
         
-        ## Cấu hình sơ đồ chân
+        ## Pinout configuration
         self.Set_Motor_Pins(INA1=INA1, INA2=INA2, PWMA=PWMA, INB1=INB1, INB2=INB2, PWMB = PWMB, STBY=STBY)
     
     # Method        
     def Set_Motor_Pins(self, INA1, INA2, PWMA, INB1, INB2, PWMB, STBY=None):
-        ## Trường dữ liệu private cho cả 2 motor
+        ## Private data fields for both motors
         self.__INA1pin = Pin(INA1, Pin.OUT)
         self.__INA2pin = Pin(INA2, Pin.OUT)
         self.__PWMApin = PWM(Pin(PWMA))
@@ -40,16 +40,16 @@ class TB6612Driver:
         self.__INB2pin = Pin(INB2, Pin.OUT)
         self.__PWMBpin = PWM(Pin(PWMB))
         
-        ## Mặc định, tần số PWM là 10kHz
+        ## By default, PWM frequency is 10kHz
         ## Recommend: 10kHz - 20kHz
-        ## Chú ý: IC TB6612FNG chỉ hỗ trợ tối đa tần số fPWM = 100kHz
+        ## Note: IC TB6612FNG only supports up to fPWM = 100kHz
         self.__PWMApin.freq(10000)
         self.__PWMBpin.freq(10000)
         
         ## STBY pin
         if STBY is not None:
             self.__STBYpin = Pin(STBY, Pin.OUT)
-            self.__STBYpin.value(1)     ## NOTE: Luôn luôn phải set HIGH
+            self.__STBYpin.value(1)     ## NOTE: Must always be set HIGH
        
     ## Control motor
     def Control_All_Motors(self, speedA=0, speedB=0):
@@ -64,10 +64,10 @@ class TB6612Driver:
         self._Control_One_Motor(self.__speedB, self.__INB1pin, self.__INB2pin, self.__PWMBpin)
     
     ## Helper funcion of Control_All_Motors()
-    ## speed: Tốc độ motor of motorA/B
-    ## +) speed < 0: motorx di chuyển ngược.
-    ## +) speed > 0: motorx di chuyển thuận.
-    ## +) speed = 0: motorx phanh gấp (short brake)
+    ## speed: Motor speed of motorA/B
+    ## +) speed < 0: motorx moves backward.
+    ## +) speed > 0: motorx moves forward.
+    ## +) speed = 0: motorx short brakes
     def _Control_One_Motor(self, speed, IN1pin, IN2pin, PWMpin):
         if (speed < 0):
             IN1pin.value(1)
@@ -86,7 +86,7 @@ class TB6612Driver:
     def Short_Brake(self):
         self.Control_All_Motors(0, 0)
     
-    ## Dừng lại hoàn toàn (Coast)
+    ## Stop completely (Coast)
     def Coast(self):
         self.__INA1pin.value(0)
         self.__INA2pin.value(0)
@@ -96,13 +96,13 @@ class TB6612Driver:
         self.__INB2pin.value(0)
         self.__PWMBpin.duty_u16(0)
             
-    ## Thiết lập tốc độ tối đa
+    ## Set max speed
     def Set_Max_Speed(self, maxSpeed=65535):
         if (maxSpeed > 65535):
             maxSpeed = 65535
         self.__maxSpeed = maxSpeed
 
-## Test lớp TB6612Driver
+## Test TB6612Driver class
 if __name__ == "__main__":
     INA1pin = 16 
     INA2pin = 17
@@ -112,19 +112,19 @@ if __name__ == "__main__":
     INB2pin = 19
     PWMBpin = 21
     
-    print("Khởi tạo đối tượng của class TB6612Driver")
-    ## Tạo ra đối tượng của lớp TB5512Driver
+    print("Initialize object of class TB6612Driver")
+    ## Create object of TB5512Driver class
     driverMotor = TB6612Driver(INA1=INA1pin, INA2=INA2pin, PWMA=PWMApin, INB1=INB1pin, INB2=INB2pin, PWMB=PWMBpin, STBY=STBYpin)
     
     while True:
-        ## Rẽ trái, phải
+        ## Turn left, right
         driverMotor.Control_All_Motors(32768, 0)
-        print("Bật Motor1!")
+        print("Turn on Motor1!")
         time.sleep_ms(1000)
         driverMotor.Control_All_Motors(0, 32768)
-        print("Bật Motor2!")
+        print("Turn on Motor2!")
         
-        ## Phanh cả 2 motor
+        ## Brake both motors
         driverMotor.Control_All_Motors(0,32768)
         time.sleep(5)
     

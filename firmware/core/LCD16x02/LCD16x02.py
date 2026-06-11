@@ -1,5 +1,5 @@
 '''
-    Sử dụng LCD16x02 với module PCF8574 với giao thức I2C
+    Use LCD16x02 with PCF8574 module with I2C protocol
 '''    
 
 from machine import Pin, I2C
@@ -8,30 +8,30 @@ import time
 class LCD16x02:
     # Constructor
     def __init__(self, sclPin=22, sdaPin=21, lcdAddress=0x27):
-        ## Thiết lập các cấu hình cơ bản
+        ## Basic configurations
         self.__SCLPin = sclPin
         self.__SDAPin = sdaPin
         self.__lcdAdd = lcdAddress
         
-        self.__i2c = I2C(0, scl=Pin(self.__SCLPin), sda=Pin(self.__SDAPin), freq=400000)           # Thiết lập I2C với chân SCL, SDA và tần số 400kHz
+        self.__i2c = I2C(0, scl=Pin(self.__SCLPin), sda=Pin(self.__SDAPin), freq=400000)           # Set I2C with SCL, SDA pins and 400kHz frequency
         
-        ## Thiết lập các chân P0 - P7 tương ứng với các chân của LCD16x02
-        self.__RS = 0            ## Chân RS - P0 -> Bit 0
-        self.__RW = 1            ## Chân RW - P1 -> Bit 1
-        self.__EN = 2            ## Chân EN - P2 -> Bit 2
-        self.__LED = 3           ## Chân Backlight - P3 -> Bit 3    
+        ## Set pins P0 - P7 corresponding to LCD16x02 pins
+        self.__RS = 0            ## RS pin - P0 -> Bit 0
+        self.__RW = 1            ## RW pin - P1 -> Bit 1
+        self.__EN = 2            ## EN pin - P2 -> Bit 2
+        self.__LED = 3           ## Backlight pin - P3 -> Bit 3    
         
-        ## Các chân D4 - D7 được nối với các chân tương ứng P4 - P7 của PCF8574
+        ## Pins D4 - D7 are connected to corresponding pins P4 - P7 of PCF8574
     
     # Methods
-    # Hàm phụ trợ để gửi dữ liệu đi
-    # -> Nhận đối số là một byte data và rs để thể hiện gửi command hay là ghi vào DDRAM
+    # Helper function to send data
+    # -> Takes a data byte and rs argument to indicate sending a command or writing to DDRAM
     def _LCD_Write_Byte(self, data, rs=0):
         dataWrite = 0x00
-        dataWrite &= ~(1 << self.__RW)                          ## RW = 0, bật backlight và bit rs
+        dataWrite &= ~(1 << self.__RW)                          ## RW = 0, turn on backlight and rs bit
         dataWrite |= (1 << self.__LED) | (rs << self.__RS)      
         
-        ## Tách dữ liệu thành High Nibble và Low Nibble
+        ## Split data into High Nibble and Low Nibble
         highNibble = data & 0xF0
         lowNibble  = (data & 0x0F) << 4
         
@@ -39,7 +39,7 @@ class LCD16x02:
         dataWrite |= (1 << self.__EN)
         self.__i2c.writeto(self.__lcdAdd, bytes([dataWrite | highNibble]))
         time.sleep_us(10)
-        dataWrite &= ~(1 << self.__EN)      ## falling edge trên chân EN: HIGH -> LOW to báo LCD rằng có tín hiệu truyền đến
+        dataWrite &= ~(1 << self.__EN)      ## falling edge on EN pin: HIGH -> LOW to notify LCD of incoming signal
         self.__i2c.writeto(self.__lcdAdd, bytes([dataWrite | highNibble])) 
         time.sleep_us(10)        
         
@@ -47,82 +47,82 @@ class LCD16x02:
         dataWrite |= (1 << self.__EN)
         self.__i2c.writeto(self.__lcdAdd, bytes([dataWrite | lowNibble]))
         time.sleep_us(10)
-        dataWrite &= ~(1 << self.__EN)      ## falling edge trên chân EN: HIGH -> LOW to báo LCD rằng có tín hiệu truyền đến
+        dataWrite &= ~(1 << self.__EN)      ## falling edge on EN pin: HIGH -> LOW to notify LCD of incoming signal
         self.__i2c.writeto(self.__lcdAdd, bytes([dataWrite | lowNibble]))
         time.sleep_us(10)
     
-    # Hàm gửi Command đến LCD16x02
+    # Function to send Command to LCD16x02
     def LCD_Command(self, data):
-        self._LCD_Write_Byte(data, rs=0)     ## rs = 0 -> Gửi command
+        self._LCD_Write_Byte(data, rs=0)     ## rs = 0 -> Send command
     
-    # Khởi tạo LCD16x02
+    # Initialize LCD16x02
     def LCD_Begin(self):
-        ## Sau khi khởi động LCD, thiết lập chế độ 8-bit để đồng bộ với lcd16x02
-        ## -> Điều này, giúp ổn định khi khởi tạo
+        ## After starting LCD, set 8-bit mode to sync with lcd16x02
+        ## -> This ensures stability during initialization
         self.LCD_Command(0x33)
         time.sleep_us(50);
 	
-        ## Thiết lập chế độ 4-bit
+        ## Set 4-bit mode
         self.LCD_Command(0x32)
         time.sleep_us(50);
         
-        ## Màn hình 2 hàng và hiển thị chữ định dạng 5x8
+        ## 2-line display and 5x8 font format
         self.LCD_Command(0x28)
         time.sleep_us(50);
         
-        ## Bật toàn bộ màn hình và con trỏ; không nhấp nháy con trỏ
+        ## Turn on display and cursor; no blinking cursor
         self.LCD_Command(0x0E)
         time.sleep_us(50);
         
-        ## Xóa toàn bộ dữ liệu màn hình
+        ## Clear all display data
         self.LCD_Command(0x01)
         time.sleep_ms(2);
         
-        ## Thiết lập chế độ hiển thị -> Con trỏ tự động dịch sang phải
+        ## Set display mode -> Cursor automatically shifts right
         self.LCD_Command(0x06)
     
-    # Xóa toàn bộ dữ liệu trong LCD và đưa con trỏ về vị trí ban đầu
+    # Clear all data in LCD and return cursor to original position
     def LCD_Clear_Display(self):
-        self.LCD_Command(0x01)		## Xóa toàn bộ dữ liệu màn hình
+        self.LCD_Command(0x01)		## Clear all display data
         time.sleep_ms(2);
-        self.LCD_Command(0x80)		## Đưa con trỏ trở lại vị trí home (0,0)
+        self.LCD_Command(0x80)		## Return cursor to home position (0,0)
         
-    # Di chuyển con trỏ đến vị trí bất kỳ
+    # Move cursor to any position
     def LCD_Set_Cursor(self, row=0, col=0):
-        ## NOTE: Thanh ghi địa chỉ để thiết lập DDRAM có DB7 = 1 nên ta luôn phải cộng địa chỉ hiện tại với 0x80
+        ## NOTE: The address register to set DDRAM has DB7 = 1, so we always have to add 0x80 to the current address
         
         if (row == 0 and col < 16):
-            self.LCD_Command((0x0F & col) | 0x80)               ## Hàng đầu tiên
-        ## Hàng thứ hai của DDRAM có địa chỉ bắt đầu là 0x40 nên ta luôn phải cộng thêm 0x40
+            self.LCD_Command((0x0F & col) | 0x80)               ## First row
+        ## The second row of DDRAM has starting address 0x40, so we always have to add 0x40
         elif (row == 1 and col < 16):
-            self.LCD_Command((0x0F & col) | (0x80 | 0x40))	    ## Hàng thứ hai
+            self.LCD_Command((0x0F & col) | (0x80 | 0x40))	    ## Second row
     
-    # In từng ký tự
+    # Print individual character
     def LCD_Print_Character(self, data):
-        ## Ghi dữ liệu vào DDRAM
-        self._LCD_Write_Byte(data, rs=1)        ## RS = 1 -> Ghi dữ liệu vào DDRAM
+        ## Write data to DDRAM
+        self._LCD_Write_Byte(data, rs=1)        ## RS = 1 -> Write data to DDRAM
     
-    # In toàn bộ chuỗi ký tự
+    # Print full string
     def LCD_Print_String(self, string=""):
         for ch in string:
             self.LCD_Print_Character(ord(ch))
             
-    # Dịch toàn bộ chữ sang phải
+    # Scroll all text to the right
     def LCD_Scrolling_Display(self):
         self.LCD_Command(0x1C);
         time.sleep_ms(100)
     
-    # Hàm tạo ra một ký tự bất kỳ tại ô nhớ có chỉ số characterCode trong RAM
+    # Function to create any character at memory address characterCode in RAM
     def LCD_Create_Character(self, characterCode, customChar):
-        ## Thiết lập địa chỉ CGRAM ->  DB5:3 = characterCode << 3, DB2:0 = 0 (Bắt đầu tại dòng 0 trong bitmap 5x8)
+        ## Set CGRAM address ->  DB5:3 = characterCode << 3, DB2:0 = 0 (Start at row 0 in 5x8 bitmap)
         self.LCD_Command(0x40 | (characterCode << 3))
 		            
-        ## Ghi dữ liệu vào mỗi hàng của ma trận 5x8
+        ## Write data to each row of 5x8 matrix
         for i in range(8):
             self.LCD_Print_Character(customChar[i])
             time.sleep_us(40)
         
-        ## NOTE: Luôn phải đưa con trỏ quay trở lại DDRAM. Nếu ko, nó sẽ kẹt mãi trong CGRAM 
+        ## NOTE: Must always return cursor to DDRAM. Otherwise, it will be stuck in CGRAM forever
         self.LCD_Set_Cursor(0, 0)							
 
 if __name__ == "__main__":

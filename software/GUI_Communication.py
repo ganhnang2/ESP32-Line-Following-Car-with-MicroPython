@@ -1,25 +1,25 @@
 '''
-    Chương trình này tạo giao diện GUI để giao tiếp với ESP32. 
-    Sau đó, chúng ta có thể điều chỉnh ba tham số Kp, Ki, Kd của Bộ điều khiển PID.
+    This program creates a GUI to communicate with ESP32. 
+    Then, we can tune three parameters Kp, Ki, Kd of the PID Controller.
     
     Programmer: Nguyen Hai Nam
 '''
 
-import tkinter as tk                    # Tạo GUI
-import Computer_Transmitter as cpt      # Giao tiếp với ESP32 (cpt - computer transmitter)
+import tkinter as tk                    # Create GUI
+import Computer_Transmitter as cpt      # Communicate with ESP32 (cpt - computer transmitter)
 from tkinter import messagebox
 
-# Hằng số - Phạm vi điều chỉnh cho các tham số PID
+# Constants - Adjustment range for PID parameters
 RESOLUTION = 0.01
 START_VALUE = 0.0
 END_VALUE = 10
 
-# Địa chỉ IP riêng và cổng của ESP32
+# Private IP address and port of ESP32
 IP_ESP32 = "172.20.10.2"
-PORT_ESP32 = 9090               # Máy tính gửi dữ liệu đến cổng 9090 của ESP32
+PORT_ESP32 = 9090               # Computer sends data to port 9090 of ESP32
 TIMEOUT = 1.0
 
-# Chu kỳ gửi lệnh khi nhấn giữ nút điều khiển (ms)
+# Command sending cycle when holding control button (ms)
 SEND_INTERVAL = 100
 
 IP_COMPUTER = "192.168.1.40"
@@ -28,26 +28,26 @@ PORT_COMPUTER = 9099
 class GUI:
     # Constructor
     def __init__(self):
-        ## Tạo instance của lớp ComputerTransmitter
+        ## Create instance of ComputerTransmitter class
         self.transmitter = cpt.ComputerTransmitter(host=IP_COMPUTER, port=PORT_COMPUTER, timeout=TIMEOUT)
         
-        ## Ba tham số điều chỉnh Kp, Ki, Kd
+        ## Three tuning parameters Kp, Ki, Kd
         self.Kp = 0
         self.Ki = 0
         self.Kd = 0
         
-        ## Lựa chọn chế độ điều khiển
+        ## Control mode selection
         self.mode = None  
 
-        ## Header, message của gói dữ liệu gửi xuống EPS32
+        ## Header, message of data packet sent down to EPS32
         self.__header = None
         self.__message = None  
         
-        ## Biến được sử dụng cho mục đích gửi liên tục khi nhấn nút
-        self.holdJob = None             ## Lưu trữ ID của lần bấm nút trước đó
-        self.currentDirection = None    ## Hướng điều khiển được bấm
+        ## Variables used for continuous sending purpose when pressing button
+        self.holdJob = None             ## Store ID of previous button press
+        self.currentDirection = None    ## Control direction pressed
 
-        ## Tạo cửa sổ window
+        ## Create window
         self.root = tk.Tk()
         self.root.title("GUI for Tuning PID")
         self.root.geometry("500x600")
@@ -55,11 +55,11 @@ class GUI:
 
         ''' Sliders
             sliderFrame
-            Ba thanh trượt tương ứng với ba tham số Kp, Ki, Kd
-            +) Giá trị: 0 - 10 với độ phân giải 0.01
-            +) Khi giá trị thay đổi, tkinter sẽ tự động gọi hàm command
-            Sử dụng từ khóa 'lambda' để tạo hàm callback - lambda val, parameter = "Kp": self.tuning_paramter
-            -> Điều này giúp truyền hai đối số vào hàm tuning_parameter
+            Three sliders corresponding to three parameters Kp, Ki, Kd
+            +) Value: 0 - 10 with resolution 0.01
+            +) When value changes, tkinter automatically calls command function
+            Use 'lambda' keyword to create callback function - lambda val, parameter = "Kp": self.tuning_paramter
+            -> This helps pass two arguments into tuning_parameter function
         '''
         self.sliderFrame = tk.Frame(self.root)
         
@@ -91,12 +91,12 @@ class GUI:
 
         ''' Button
             buttonFrame
-            - Hai nút Send / Clear buttons (Hàng 0)
-            +) Send: Gửi ba tham số điều chỉnh
-            +) Clear: Đặt lại tất cả tham số về mặc định
-            - Hai nút radioButton để lựa chọn chế độ Auto/Mannual
-            +) Auto: Xe line tự dò line
-            +) Mannual: Điều chỉnh hướng thông qua GUI
+            - Two Send / Clear buttons (Row 0)
+            +) Send: Send three tuning parameters
+            +) Clear: Reset all parameters to default
+            - Two radioButtons to select Auto/Manual mode
+            +) Auto: Line car automatically follows line
+            +) Manual: Adjust direction through GUI
         '''
         self.buttonFrame = tk.Frame(self.root)
         self.buttonFrame.columnconfigure(0, weight=1)
@@ -104,11 +104,11 @@ class GUI:
 
         self.mode = tk.IntVar()
 
-        ## Tạo nút gửi ba tham số điều chỉnh
+        ## Create button to send three tuning parameters
         self.sendButton = tk.Button(self.buttonFrame, text="Send", font=("Arial", 16), command=self.transmit_tuning_parameters)
-        ## Nút reset tất cả tham số
+        ## Reset all parameters button
         self.clearButton = tk.Button(self.buttonFrame, text="Clear", font=('Arial', 16), command=self.reset_parameter)
-        ## Lựa chọn chế độ (self.mode = 0 -> Auto , 1 -> Mannual)
+        ## Mode selection (self.mode = 0 -> Auto , 1 -> Manual)
         self.autoButton = tk.Radiobutton(self.buttonFrame, text="Auto", variable=self.mode, font=("Arial", 12),
                                          value=0,
                                          command=self.choose_mode)
@@ -129,7 +129,7 @@ class GUI:
 
         '''
             Control Frame
-            4 nút tương ứng với 4 chế độ: FORWARD, REVERSED, LEFT, RIGHT
+            4 buttons corresponding to 4 modes: FORWARD, REVERSED, LEFT, RIGHT
         '''
         self.controlFrame = tk.Frame(self.root)
         self.controlFrame.columnconfigure(0, weight=1)
@@ -148,7 +148,7 @@ class GUI:
 
         self.controlFrame.pack(fill="x")
         
-        # Gán sự kiện nhấn giữ / thả nút
+        # Assign hold / release button events
         self.bind_hold_button(self.forwardButton, "FORWARD")
         self.bind_hold_button(self.reversedButton, "REVERSED")
         self.bind_hold_button(self.leftButton, "LEFT")
@@ -158,13 +158,13 @@ class GUI:
         self.root.mainloop()
     
     # Methods
-    ##------------------------Lựa chọn chế độ----------------------##
+    ##------------------------Mode selection----------------------##
     def choose_mode(self):
         header = "(MODE)"
         message = "MANUAL" if self.mode.get() == 1 else "AUTO"
         self.sending_data(header=header, message=message)
 
-    ##------------------------Điều chỉnh tham số Kp, Ki, Kd-----------------##
+    ##------------------------Tune parameters Kp, Ki, Kd-----------------##
     def tuning_paramter(self, parameter, value):
         if (parameter=="Kp"):
             self.Kp = float(value)
@@ -173,71 +173,71 @@ class GUI:
         else:
             self.Kd = float(value)
     
-    ##--------------------Gửi lệnh điều khiển hướng đi của robot------------------##
+    ##--------------------Send command to control robot direction------------------##
     def controling_direction(self, mode):
         header = "(DIR)"
         self.sending_data(header=header, message=mode)
         
-    ##------------------------Hàm xử lý nút nhấn----------------------##
-    ## Bắt đầu gửi liên tục khi nhấn giữ nút
+    ##------------------------Button press handler function----------------------##
+    ## Start continuous sending when holding button
     def start_hold_button(self, mode):
-         # Chỉ cho phép điều khiển tay khi đang ở MANUAL
+         # Only allow manual control when in MANUAL
         if self.mode.get() != 1:
             messagebox.showwarning("Warning", "Please choose MANUAL mode first!")
             return
 
-        # Nếu trước đó có lịch lặp, hủy đi
+        # If there is a scheduled repeat before, cancel it
         self.stop_hold_button()
         
-        # Cập nhật hướng điều khiển
+        # Update control direction
         self.currentDirection = mode
 
-        # Gửi dữ liệu hướng điều khiển xuống ESP32
+        # Send control direction data down to ESP32
         self.controling_direction(mode)
 
-        # Bắt đầu vòng lặp gửi liên tục
+        # Start continuous sending loop
         self.schedule_hold_send()
     
-    ## Lên lịch gửi tiếp lệnh đang được giữ
+    ## Schedule to send the next command being held
     def schedule_hold_send(self):
         if self.currentDirection is not None:
             self.controling_direction(self.currentDirection)
-            ## Khi bạn bấm nút: Gán cho lần gửi hiện tại một ID xác định 
-            ## và sau khoảng thời gian SEND_INTERVAL thì lại gọi hàm schedule_hold_send()
+            ## When you press button: Assign a specific ID to the current transmission 
+            ## and after SEND_INTERVAL time, call schedule_hold_send() function again
             self.holdJob = self.root.after(SEND_INTERVAL, self.schedule_hold_send)   
    
 
-    ## Dừng gửi khi thả nút
+    ## Stop sending when releasing button
     def stop_hold_button(self, event=None):
         self.currentDirection = None
         if self.holdJob is not None:
-            self.root.after_cancel(self.holdJob)           ## Nếu bạn thả nút thì lịch gửi dữ liệu tiếp theo sẽ bị hủy -> Việc gửi dữ liệu dừng lại
+            self.root.after_cancel(self.holdJob)           ## If you release the button, the next data sending schedule will be canceled -> Data sending stops
             self.holdJob = None
 
-    ## Gán sự kiện nhấn giữ/thả cho từng nút
+    ## Assign hold/release event to each button
     def bind_hold_button(self, button, mode):
-        ## Ở đây, lambda tạo ra một hàm trung gian để truyền đối số mode vào hàm start_hold_button()
+        ## Here, lambda creates an intermediate function to pass mode argument into start_hold_button() function
         button.bind("<ButtonPress-1>", lambda event: self.start_hold_button(mode))    
         button.bind("<ButtonRelease-1>", self.stop_hold_button)
 
-    ##--------------------------Các hàm gửi dữ liệu-----------------------------##
-    ## Truyền các tham số Kp, Ki, Kd 
+    ##--------------------------Data transmission functions-----------------------------##
+    ## Transmit parameters Kp, Ki, Kd 
     def transmit_tuning_parameters(self):
         ## Format: Kp:{:.3f},Ki:{:.3f}, Kd:{:.3f}
         ## Example: message = "Kp:1.000,Ki:0.075,Kd:0.021"
-        ## Gửi ba tham số đến ESP32
+        ## Send three parameters to ESP32
         header = "(PID)"
         message = str("Kp:{:.3f},Ki:{:.3f},Kd:{:.3f}".format(self.Kp, self.Ki, self.Kd))
         isConfirm, announce = self.sending_data(header=header, message=message)
 
-        ## Gửi dữ liệu thất bại
+        ## Data transmission failed
         if (isConfirm == 0):
             messagebox.showerror("Falied", announce)
-        ## Xác nhận rằng ESP32 đã nhận được thông báo
+        ## Confirm that ESP32 has received the message
         else:
             messagebox.showinfo("Success", announce)
 
-    ## Thông điệp được gửi đến ESP32
+    ## Message sent to ESP32
     def sending_data(self, header, message):  
         isConfirm, announce = self.transmitter.Computer_Send_Message(header=header, message=message, 
                                                                     IP_Receiver=IP_ESP32,
@@ -245,18 +245,18 @@ class GUI:
                                                                     ACK=True if header == "(PID)" else False)
         return isConfirm, announce
         
-    ## Đặt lại tất cả tham số về mặc định
+    ## Reset all parameters to default
     def reset_parameter(self):
-        self.slider_Kp.set(0.0)        ## Đặt giá trị mặc định: 0.0
-        self.slider_Ki.set(0.0)        ## Đặt giá trị mặc định: 0.0
-        self.slider_Kd.set(0.0)        ## Đặt giá trị mặc định: 0.0
+        self.slider_Kp.set(0.0)        ## Set default value: 0.0
+        self.slider_Ki.set(0.0)        ## Set default value: 0.0
+        self.slider_Kd.set(0.0)        ## Set default value: 0.0
     
-    ##-------------------------------Hàm xác nhận------------------##
-    ## Hỏi xác nhận khi đóng GUI.
+    ##-------------------------------Confirmation function------------------##
+    ## Ask for confirmation when closing GUI.
     def is_closing(self):
         '''
-            messagebox.askyesno(): Có / Không
-            Trả về True nếu chọn Có. Ngược lại là Không.
+            messagebox.askyesno(): Yes / No
+            Returns True if Yes is selected. Otherwise No.
         '''
         if messagebox.askyesno(title="Quit?", message="Do you really want to quit?"):
             self.root.destroy()

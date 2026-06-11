@@ -1,10 +1,10 @@
 '''
-    Class LineSensor được viết cho 8 con cảm biến phát hiện line
-    -> Trong module này, ta tiết kiệm chân bằng cách đầu vào 8 con cảm biến nối vào
-    IC 74HC165. Khi này, dùng giao thức SPI để đọc dữ liệu từ IC này.
+    LineSensor Class is written for 8 line detection sensors
+    -> In this module, we save pins by connecting the inputs of 8 sensors to
+    IC 74HC165. Then, use SPI protocol to read data from this IC.
     Method:
-    +) Set_Sensor_Pins(): Thiết lập chế độ chân INPUT cho toàn bộ cảm biến
-    +) Calculate_Position(): Tính toán vị trí thực tế của xe dò line
+    +) Set_Sensor_Pins(): Set INPUT pin mode for all sensors
+    +) Calculate_Position(): Calculate actual position of the line follower car
     
     Programmer: Nguyen Hai Nam
 '''
@@ -12,20 +12,20 @@ from machine import Pin
 
 class LineSensor:
     def __init__(self, sensorPins=None, numberOfSensors=8, weights = None):
-        ## Số lượng cảm biến
+        ## Number of sensors
         self.__numberOfSensors = numberOfSensors               
-        ## Lưu trữ cấu hình chân của từng cảm biến
+        ## Store pin configuration for each sensor
         self.__sensorPinsMode = [None] * self.__numberOfSensors
-        ## Trọng số gán cho mỗi con cảm biến
+        ## Weight assigned to each sensor
         self.__weights =  weights
-        ## Lưu trữ vị trí được tính toán
+        ## Store calculated position
         self.__position = 0.0
-        ## Lưu trữ giá trị của từng con cảm biến
+        ## Store value of each sensor
         self.__sensorValues = [0] * self.__numberOfSensors
         
         self.Set_Sensor_Pins(sensorPins, numberOfSensors)
         
-    ## Thiết lập chế độ INPUT cho tất cả các cảm biến
+    ## Set INPUT mode for all sensors
     def Set_Sensor_Pins(self, sensorPins=None, numberOfSensors=8):
         self.__numberOfSensors = numberOfSensors
         
@@ -33,33 +33,33 @@ class LineSensor:
             for i in range(numberOfSensors):
                 self.__sensorPinsMode[i] = Pin(sensorPins[i], Pin.IN)
     
-    ## Tính toán vị trí dựa theo trọng số được gán cho mỗi cảm biến
+    ## Calculate position based on weight assigned to each sensor
     def Calculate_Position(self):
-        ## Tổng trọng số tính toán được
+        ## Total calculated weight sum
         weightSum = 0.0
-        ## Đếm số lượng cảm biến phát hiện line
+        ## Count number of sensors detecting line
         sensorCount = 0
         for i in range(self.__numberOfSensors):
             val = self.__sensorPinsMode[i].value()
             self.__sensorValues[i] = val
             
-            ## Nếu phát hiện đường line
+            ## If line is detected
             if (val == 1):
                weightSum += self.__weights[i]
                sensorCount += 1
         
-        ## Trong trường hợp mất line thì trả về None để báo hiệu mất line -> Hàm main() sẽ xử lý trường hợp này
+        ## In case of losing line, return None to indicate line loss -> main() function will handle this case
         if (sensorCount == 0):
             return None
         
-        ## Nếu cả 8 cảm biến phát hiện đường line -> Đến ngã tư thì mặc định đi thẳng
+        ## If all 8 sensors detect line -> At intersection, default to go straight
         if (sensorCount == self.__numberOfSensors):
             self.__position = 0
         else:
             self.__position = weightSum/sensorCount
         return self.__position
     
-    ## Trả về một byte gồm 8 giá trị của cảm biến
+    ## Return a byte consisting of 8 sensor values
     def Get_Sensor_Values(self):
         sensorByte = 0x00
         for i in range (self.__numberOfSensors):
@@ -68,27 +68,27 @@ class LineSensor:
                 
         return sensorByte
 
-## Test class LineSensor
+## Test LineSensor class
 if __name__ == "__main__":
     NUMBER_OF_SENSORS = 8
     
-    # Dữ liệu được nhận về từ cảm biến
+    # Data received from sensors
     data = None
     
-    ## Trọng số gán cho từng con cảm biến (Trái qua phải)
+    ## Weights assigned to each sensor (Left to right)
     weights =  [-3500, -2500, -1500, -500, 500, 1500, 2500, 3500]
     
-    ## Chân lắp cho con cảm biến (chỉ số 0 - cảm biến bên trái nhất, 7 - bên phải nhất)
+    ## Pins installed for sensors (index 0 - leftmost sensor, 7 - rightmost)
     sensorPins = [27, 26, 25, 33, 32, 5, 18, 19]
     
     lineSensor = LineSensor(sensorPins, NUMBER_OF_SENSORS, weights)
     
     while (True):
-        ## Tính toán vị trí của robot so với đường line
+        ## Calculate position of robot relative to the line
         position = lineSensor.Calculate_Position()   
         inputs = lineSensor.Get_Sensor_Values()
         if position is not None:
-            print("Trạng thái các chân (D7 -> D0): 0b{:08b}".format(inputs))
+            print("Pin states (D7 -> D0): 0b{:08b}".format(inputs))
             print(f"Position: {position}")
         else:
             print("The robot lost the line!")
